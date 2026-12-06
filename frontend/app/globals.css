@@ -1,0 +1,631 @@
+@import "tailwindcss";
+
+/*
+ * GiftBro design tokens.
+ * Source of truth: design-reference/stitch_giftbro_ai_platform_design/gift_intelligence_aesthetic/DESIGN.md
+ * and the tailwind.config embedded in the Stitch exports (ported from Tailwind v3 CDN config to v4 @theme).
+ *
+ * Aesthetic: warm ivory, deep plum, muted rose, champagne gold.
+ *
+ * CONTRAST RULES (measured in docs/STITCH_DESIGN_AUDIT.md):
+ *  - `champagne`, `rose` and `coral` are DECORATIVE or ON-DARK only. On ivory they are
+ *    ~2.0:1 / 2.1:1 / 2.8:1 and fail WCAG AA as text. For gold/rose-coloured text on ivory
+ *    use `tertiary` (#735c00, 6.1:1) or `secondary` (#7f5536, 6.1:1).
+ *  - `outline` (#7d747b) is 4.3:1 on surface: large text and non-text UI only.
+ *  - Minimum text size is 12px (Stitch's 10px label-sm is raised to 12px).
+ */
+@theme {
+  /* ---- Colour: Material-style roles from the Stitch config ---- */
+  --color-background: #fcf9f4;
+  --color-surface: #fcf9f4;
+  --color-surface-dim: #dcdad5;
+  --color-surface-bright: #fcf9f4;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f6f3ee;
+  --color-surface-container: #f0ede9;
+  --color-surface-container-high: #ebe8e3;
+  --color-surface-container-highest: #e5e2dd;
+  --color-surface-variant: #e5e2dd;
+  --color-surface-tint: #6e576c;
+  --color-on-surface: #1c1c19;
+  --color-on-surface-variant: #4c454a;
+  --color-on-background: #1c1c19;
+  --color-inverse-surface: #31302d;
+  --color-inverse-on-surface: #f3f0eb;
+  --color-outline: #7d747b;
+  --color-outline-variant: #cfc3ca;
+
+  --color-primary: #140515;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #2d1b2d; /* Deep Plum: buttons, executive surfaces */
+  --color-on-primary-container: #9a8197;
+  --color-inverse-primary: #dabed6;
+  --color-primary-fixed: #f7daf3;
+  --color-primary-fixed-dim: #dabed6;
+  --color-on-primary-fixed: #271527;
+  --color-on-primary-fixed-variant: #554054;
+
+  --color-secondary: #7f5536;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #fec69f;
+  --color-on-secondary-container: #795132;
+  --color-secondary-fixed: #ffdcc5;
+  --color-secondary-fixed-dim: #f2bb95;
+  --color-on-secondary-fixed: #301400;
+  --color-on-secondary-fixed-variant: #643e21;
+
+  --color-tertiary: #735c00;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #cca730;
+  --color-on-tertiary-container: #4f3e00;
+  --color-tertiary-fixed: #ffe088;
+  --color-tertiary-fixed-dim: #e9c349;
+  --color-on-tertiary-fixed: #241a00;
+  --color-on-tertiary-fixed-variant: #574500;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  /* ---- Colour: brand accents from DESIGN.md (decorative / on-dark, see contrast rules) ---- */
+  --color-ivory: #faf7f2;
+  --color-ivory-deep: #f5efe6;
+  --color-lavender: #f2edf7; /* Pale Lavender: chips, chat cards */
+  --color-lavender-edge: #e8dfee;
+  --color-champagne: #d4af37; /* Champagne Gold */
+  --color-champagne-soft: #e5c378;
+  --color-rose: #d8a47f; /* Muted Rose */
+  --color-coral: #e07a5f; /* Soft Coral */
+  --color-charcoal: #1f1a24;
+  --color-muted-gray: #6e6675;
+
+  /* ---- Typography ---- */
+  --font-display: var(--font-bodoni), "Bodoni Moda", Georgia, serif; /* was Playfair; --font-playfair stays loaded until migration completes */
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --text-display: 3.5rem;
+  --text-display--line-height: 4rem;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 600;
+  --text-display-mobile: 2.375rem;
+  --text-display-mobile--line-height: 2.875rem;
+  --text-display-mobile--letter-spacing: -0.01em;
+  --text-display-mobile--font-weight: 600;
+  --text-headline-lg: 2.5rem;
+  --text-headline-lg--line-height: 3rem;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 1.875rem;
+  --text-headline-lg-mobile--line-height: 2.375rem;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-md: 1.75rem;
+  --text-headline-md--line-height: 2.25rem;
+  --text-headline-md--font-weight: 500;
+  --text-headline-sm: 1.375rem;
+  --text-headline-sm--line-height: 1.75rem;
+  --text-headline-sm--font-weight: 500;
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.5rem;
+  --text-title-lg--font-weight: 700;
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.375rem;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.625rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.375rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.01em;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.02em;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 0.75rem; /* Stitch: 10px. Raised to 12px for legibility. */
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.06em;
+  --text-label-sm--font-weight: 700;
+
+  /* ---- Shape (named so they cannot collide with Tailwind's default radius scale) ---- */
+  --radius-control: 1rem; /* inputs, small tiles */
+  --radius-panel: 1.5rem; /* AI insight modules */
+  --radius-card: 2rem; /* recommendation cards */
+  --radius-sheet: 3rem; /* hero panels, stage */
+
+  /* ---- Spacing tokens from Stitch ---- */
+  --spacing-gutter: 1.5rem;
+  --spacing-gutter-mobile: 1rem;
+  --spacing-margin: 3rem;
+  --spacing-margin-mobile: 1.25rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+
+  /* ---- Elevation: plum-tinted, wide diffusion, no hard spread ---- */
+  --shadow-ambient: 0 8px 30px rgb(45 27 45 / 0.06);
+  --shadow-ambient-sm: 0 2px 8px rgb(45 27 45 / 0.04);
+  --shadow-lift: 0 18px 40px rgb(45 27 45 / 0.12);
+  --shadow-header: 0 1px 12px rgb(45 27 45 / 0.04);
+  --shadow-gold: 0 0 0 1px rgb(212 175 55 / 0.25), 0 8px 24px rgb(212 175 55 / 0.15);
+}
+
+
+/*
+ * ===== GiftBro 2.0 design foundation (DESIGN.md is the source of truth) =====
+ * Added alongside the legacy tokens above. Legacy tokens are NOT removed until every screen has migrated
+ * (docs/GIFTBRO_REMOVAL_REGISTER.md). New work uses ONLY the tokens in this block.
+ */
+@theme static {
+  /* Six approved primaries */
+  --color-cream: #f2ebdd; /* Warm Cream Beige: canvas */
+  --color-burgundy: #592638; /* Deep Burgundy: headlines, primary actions, monoliths */
+  --color-ink: #29272b; /* Soft Charcoal: body text and icons */
+  --color-steel: #68747e; /* Steel Grey: LARGE or BOLD text only (4.0:1 on cream) */
+  --color-sage: #a3ada3; /* Muted Sage Grey: tinted planes, tags */
+  --color-powder: #c6d9e8; /* Powder Blue: AI activity, selection, lowest-price badge */
+  /* Derived washes: surfaces only, never text */
+  --color-sage-wash: #e3e8e0;
+  --color-burgundy-wash: #ebdde1;
+  --color-powder-wash: #e7eff5;
+
+  /* Typography */
+  --font-editorial: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;
+  --font-ui: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-meta: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Shape */
+  --radius-plane: 1.75rem; /* 28px panels */
+  --radius-slab: 2.125rem; /* 34px cards */
+
+  /* Elevation: two-layer tinted shadows (burgundy + charcoal), never outlines */
+  --shadow-soft: 0 4px 12px -2px rgb(89 38 56 / 0.07), 0 14px 30px -6px rgb(41 39 43 / 0.06);
+  --shadow-rise: 0 10px 22px -4px rgb(89 38 56 / 0.1), 0 22px 44px -10px rgb(41 39 43 / 0.1);
+  --shadow-monolith: 0 24px 48px -12px rgb(89 38 56 / 0.18);
+
+  /* Motion (DESIGN.md section 7) */
+  --ease-gb: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-micro: 140ms;
+  --duration-standard: 280ms;
+  --duration-complex: 600ms;
+  --duration-cinematic: 1800ms;
+}
+
+@layer base {
+  /* 2.0 canvas and text. Overrides the legacy ivory body; legacy tokens remain available. */
+  html,
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+  body {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  /* Display headings use Bodoni Moda via the legacy `font-display` utility until migration completes. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-editorial);
+  }
+  ::selection {
+    background: var(--color-powder);
+    color: var(--color-ink);
+  }
+  /* The ONE permitted line: a functional keyboard focus ring. */
+  /* On burgundy planes a burgundy ring would be invisible: the ring turns cream there. */
+  .bg-burgundy :focus-visible {
+    outline-color: var(--color-cream);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-burgundy);
+    outline-offset: 3px;
+  }
+}
+
+/* Tabular figures for any number that is compared or animated (prices, counts). */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* Technical metadata: IBM Plex Mono, small. Timestamps and source identifiers only. */
+@utility meta {
+  font-family: var(--font-meta);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.01em;
+}
+/* Interface label: Plus Jakarta Sans 700 uppercase. */
+@utility label-caps {
+  font-size: 0.8125rem;
+  line-height: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---- Global base (legacy; superseded above where they overlap) ---- */
+@layer base {
+  html {
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-surface);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+  ::selection {
+    background: var(--color-secondary-fixed);
+    color: var(--color-on-secondary-fixed);
+  }
+  /* (The legacy :focus-visible rule that used Deep Plum was removed: it overrode the approved burgundy ring above.) */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ---- Reusable surface recipes (Stitch "warm glassmorphism" + champagne hairline) ---- */
+@utility glass {
+  background: rgb(250 247 242 / 0.75);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+@utility champagne-edge {
+  border: 1px solid rgb(212 175 55 / 0.25);
+}
+@utility plum-panel {
+  background: var(--color-primary-container);
+  color: var(--color-ivory);
+  border: 1px solid rgb(229 195 120 / 0.15);
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  background: var(--color-surface-container-lowest);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-control);
+}
+
+/* Gentle one-property float for decorative hero cards; disabled for reduced motion. */
+@keyframes gb-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.gb-float {
+  animation: gb-float 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-float { animation: none; }
+}
+
+/* ---- GiftBro 2.0 keyframes (reduced-motion variants are handled where they are used) ---- */
+@keyframes gb-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gb-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* ---- GiftBro 2.0 keyframes (reduced-motion variants are handled where they are used) ---- */
+@keyframes gb-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes gb-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* Forced colours (Windows contrast themes) remove background colours and shadows. Anything that was shown only by a fill gets a line instead:
+   controls keep an edge, and the current page, selected tab or day and pressed toggle get a thick highlight. */
+@media (forced-colors: active) {
+  button,
+  input,
+  select,
+  textarea,
+  [role="dialog"] {
+    border: 1px solid ButtonText;
+  }
+
+  [aria-current="page"],
+  [aria-current="date"],
+  [role="tab"][aria-selected="true"],
+  [role="gridcell"][aria-selected="true"] button,
+  [aria-pressed="true"] {
+    outline: 3px solid Highlight !important;
+    outline-offset: 1px;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 3px;
+  }
+}
+
+/* Reduced motion, as a safety net under the per-component handling: CSS animations and transitions finish at once. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * ===== Dark theme =====
+ * Light is the approved GiftBro appearance above and is untouched. Dark redefines the SAME tokens, so every screen follows without its own
+ * dark classes. Names keep their ROLE: `cream` is the canvas, `ink` the body text, `burgundy` the accent. Where a token is used both as text
+ * and as a solid plane (burgundy, ink, the legacy plum), the plane gets its own deep fill below and light text inside it.
+ * data-theme is set on <html> by lib/theme-boot.ts before the first paint.
+ */
+:root[data-theme="dark"] {
+  --gb-canvas: #17121a; /* deep plum charcoal */
+  --gb-on-plane: #f6ecdf; /* warm light text on burgundy and plum planes */
+
+  --color-cream: var(--gb-canvas);
+  --color-ink: #ede3d7; /* soft warm text */
+  --color-burgundy: #e8aec0; /* accent text, focus ring, checkboxes */
+  --color-steel: #a9b3bd;
+  --color-sage: #7f8d83;
+  --color-powder: #34465e;
+  --color-sage-wash: #2a2330; /* muted purple cards and fields */
+  --color-burgundy-wash: #422433;
+  --color-powder-wash: #202a3a;
+
+  --shadow-soft: 0 4px 12px -2px rgb(0 0 0 / 0.35), 0 14px 30px -6px rgb(0 0 0 / 0.32), 0 0 0 1px rgb(201 160 67 / 0.07);
+  --shadow-rise: 0 10px 22px -4px rgb(0 0 0 / 0.45), 0 22px 44px -10px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(201 160 67 / 0.14);
+  --shadow-monolith: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+
+  /* legacy tokens, for the screens that still use them */
+  --color-background: #17121a;
+  --color-surface: #17121a;
+  --color-surface-dim: #120e15;
+  --color-surface-bright: #2c2432;
+  --color-surface-container-lowest: #1e1822;
+  --color-surface-container-low: #221b27;
+  --color-surface-container: #271f2c;
+  --color-surface-container-high: #2f2635;
+  --color-surface-container-highest: #382e3f;
+  --color-surface-variant: #382e3f;
+  --color-on-surface: #ede3d7;
+  --color-on-surface-variant: #cfc2cb;
+  --color-on-background: #ede3d7;
+  --color-outline: #a2939f;
+  --color-outline-variant: #4c3f50;
+  --color-primary: #f0d9ec;
+  --color-primary-container: #dfbfda;
+  --color-on-primary-container: #cdb3c8;
+  --color-secondary: #eab994;
+  --color-tertiary: #e3c365;
+  --color-secondary-container: #5a3a23;
+  --color-on-secondary-container: #ffdcc5;
+  --color-error: #ffb4ab;
+  --color-error-container: #5c1a17;
+  --color-on-error-container: #ffdad6;
+  --color-ivory: #1d1721;
+  --color-ivory-deep: #241d29;
+  --color-lavender: #2c2336;
+  --color-lavender-edge: #45374f;
+  --color-charcoal: #ede3d7;
+  --color-muted-gray: #bcb0bd;
+  --shadow-ambient: 0 8px 30px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme="dark"] .bg-burgundy {
+  background-color: #6d2a45;
+  --color-cream: var(--gb-on-plane);
+  --color-ink: var(--gb-on-plane);
+  --color-burgundy: #f6cdd9;
+}
+:root[data-theme="dark"] .bg-ink {
+  background-color: #0e0a11;
+  --color-cream: var(--gb-on-plane);
+}
+/* a light-on-dark panel that holds its own canvas-coloured control (a field or chip) gets the canvas back inside it */
+:root[data-theme="dark"] :is(.bg-burgundy, .bg-ink) :is(.bg-cream, .bg-sage-wash, .bg-powder, .bg-powder-wash) {
+  --color-cream: var(--gb-canvas);
+  --color-ink: #ede3d7;
+  --color-burgundy: #e8aec0;
+}
+:root[data-theme="dark"] .bg-ink\/45 {
+  background-color: rgb(6 3 8 / 0.72); /* dialog backdrop stays a shade, never a light veil */
+}
+:root[data-theme="dark"] [role="dialog"] {
+  box-shadow: 0 0 0 1px rgb(201 160 67 / 0.28), var(--shadow-monolith);
+}
+:root[data-theme="dark"] .bg-primary-container {
+  background-color: #4a2b49;
+  --color-ivory: var(--gb-on-plane);
+  --color-champagne: #e5c378;
+}
+:root[data-theme="dark"] .glass {
+  background: rgb(30 24 34 / 0.78);
+}
+:root[data-theme="dark"] ::selection {
+  background: #5b4a74;
+  color: #fff7ec;
+}
+
+/* Colours glide while the theme changes (the class is on <html> for under half a second). */
+html.theme-changing,
+html.theme-changing *:not(.gb-cord-hanging) {
+  transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+  transition-duration: 380ms !important;
+  transition-timing-function: ease !important;
+}
+
+/*
+ * ===== Vintage pull-cord theme switch (components/gb/ThemeCord.tsx) =====
+ */
+.gb-cord-hanging {
+  transform-origin: 50% 0;
+}
+.gb-cord-chain {
+  /* tiny brass beads on a thread */
+  background-image: radial-gradient(circle at 38% 34%, #fff0bd 0 0.55px, #d6ad4f 1.1px, #8a661d 2px, transparent 2.45px),
+    linear-gradient(#a98531, #a98531);
+  background-size: 5px 4.6px, 0.8px 100%;
+  background-position: center top, center top;
+  background-repeat: repeat-y, no-repeat;
+  filter: drop-shadow(0.6px 0.8px 0.6px rgb(40 25 5 / 0.35));
+}
+.gb-bulb {
+  flex: none;
+  overflow: visible;
+  filter: drop-shadow(0 1.5px 1.5px rgb(40 25 5 / 0.28));
+  transition: filter 420ms ease;
+}
+.gb-bulb-glass {
+  fill: rgb(214 222 226 / 0.45);
+  stroke: #8d7c57;
+  stroke-width: 0.7;
+}
+.gb-bulb-lit {
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.gb-bulb-filament {
+  stroke: #6f6049;
+  transition: stroke 420ms ease;
+}
+:root[data-theme="dark"] .gb-bulb {
+  filter: drop-shadow(0 0 3px rgb(255 205 105 / 0.95)) drop-shadow(0 0 9px rgb(255 176 64 / 0.6));
+}
+:root[data-theme="dark"] .gb-bulb-glass {
+  fill: rgb(255 214 130 / 0.18);
+  stroke: #d9b766;
+}
+:root[data-theme="dark"] .gb-bulb-lit {
+  opacity: 1;
+}
+:root[data-theme="dark"] .gb-bulb-filament {
+  stroke: #b35c00;
+}
+.gb-cord-button:hover .gb-bulb {
+  transform: translateY(0.5px);
+}
+.gb-theme-menu {
+  background: var(--color-cream);
+  border: 1px solid rgb(173 134 50 / 0.5);
+  box-shadow: var(--shadow-rise);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-changing,
+  html.theme-changing *,
+  .gb-bulb,
+  .gb-bulb-lit,
+  .gb-bulb-filament {
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  .gb-cord-button,
+  .gb-cord-button[aria-pressed="true"] {
+    border: 1px solid ButtonText;
+    outline-width: 0;
+  }
+  .gb-cord-button:focus-visible {
+    outline: 3px solid Highlight !important;
+  }
+  .gb-cord-chain {
+    forced-color-adjust: none;
+  }
+  :root .gb-bulb-lit {
+    opacity: 0;
+  }
+  :root[data-theme="dark"] .gb-bulb-lit {
+    opacity: 1;
+    forced-color-adjust: none;
+  }
+}
+
+/*
+ * ===== Entrance motion (components/gb/motion.tsx, components/motion/shell.tsx) =====
+ * Content is visible by default. Motion exists ONLY when the person has not asked for less of it, so nothing waits for JavaScript or for an
+ * animation to finish in order to be read, and switching the setting while the page is open takes effect at once.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .gb-word {
+    animation-name: gb-word-in;
+    animation-timing-function: var(--ease-gb);
+    animation-fill-mode: backwards; /* hidden only while its own delay runs; afterwards it is plain text */
+  }
+  .gb-page-enter {
+    animation: gb-page-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  [data-rise="waiting"] {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(8px);
+  }
+  [data-rise="shown"] {
+    animation: gb-rise-in var(--duration-complex) var(--ease-gb) var(--gb-delay, 0s) backwards;
+  }
+}
+@keyframes gb-word-in {
+  from { opacity: 0; transform: translateY(20px); filter: blur(12px); }
+}
+@keyframes gb-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes gb-rise-in {
+  from { opacity: 0; transform: translateY(28px); filter: blur(8px); }
+}
+/* Content that the animation library brings in after loading (chat replies, ideas, panels): with reduced motion it is shown immediately.
+   !important outranks both the library's inline styles and its running animations. */
+@media (prefers-reduced-motion: reduce) {
+  [data-enter] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  [data-expand] {
+    height: auto !important; /* panels open at their full size */
+  }
+}
+
+/*
+ * Long unbroken text (a long name, address, link or title someone typed) wraps instead of pushing the page sideways on small screens.
+ * The page keeps at least a screen's height while its content loads, so the footer does not jump down as data arrives.
+ */
+:is(main, [role="dialog"]) :is(h1, h2, h3, h4, p, li, dd, label, legend, span),
+main [role="log"] div {
+  overflow-wrap: anywhere;
+}
+.gb-page-enter {
+  min-height: 100svh;
+}
+/* Forced colours paint faint decorative lettering solid, on top of the words behind it: it is removed there. */
+@media (forced-colors: active) {
+  [data-watermark] {
+    display: none;
+  }
+}
