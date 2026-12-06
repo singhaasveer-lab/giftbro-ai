@@ -49,6 +49,50 @@ WEIGHTS = {
 }
 
 
+OUTPUT_COLUMNS = [
+    "name",
+    "category",
+    "occasion",
+    "relationship",
+    "interests",
+    "personality",
+    "price",
+    "description",
+
+    "match_score",
+    "match_label",
+
+    "cosine_score",
+
+    "occasion_match",
+    "occasion_importance_match",
+    "occasion_importance_component",
+
+    "relationship_match",
+    "interest_match",
+    "personality_match",
+    "style_match",
+    "personalization_match",
+    "budget_fit",
+
+    "semantic_component",
+    "interest_component",
+    "occasion_component",
+    "relationship_component",
+    "personality_component",
+    "style_component",
+    "personalization_component",
+    "budget_component",
+
+    "mode_bonus",
+    "context_bonus",
+
+    "why",
+    "personalization",
+    "score_breakdown",
+]
+
+
 # ============================================================
 # DATA LOADING
 # ============================================================
@@ -807,7 +851,7 @@ def recommend_gifts(
     # Exclusions
     # --------------------------------------------------------
 
-    if exclude_names:
+    if exclude_names is not None and len(list(exclude_names)) > 0:
 
         excluded = {
             normalize_text(name)
@@ -912,21 +956,9 @@ def recommend_gifts(
     ].copy()
 
     if affordable.empty:
-
-        affordable = (
-            gifts
-            .sort_values(
-                "price",
-                ascending=True,
-            )
-            .head(
-                max(
-                    top_n * 3,
-                    12,
-                )
-            )
-            .copy()
-        )
+        # Nothing in the catalogue fits the budget. Return an empty
+        # result instead of silently recommending over-budget gifts.
+        return pd.DataFrame(columns=OUTPUT_COLUMNS)
 
     # --------------------------------------------------------
     # Signals
@@ -1199,48 +1231,7 @@ def recommend_gifts(
     # Every column listed here is explicitly created above.
     # --------------------------------------------------------
 
-    output_columns = [
-        "name",
-        "category",
-        "occasion",
-        "relationship",
-        "interests",
-        "personality",
-        "price",
-        "description",
-
-        "match_score",
-        "match_label",
-
-        "cosine_score",
-
-        "occasion_match",
-        "occasion_importance_match",
-        "occasion_importance_component",
-
-        "relationship_match",
-        "interest_match",
-        "personality_match",
-        "style_match",
-        "personalization_match",
-        "budget_fit",
-
-        "semantic_component",
-        "interest_component",
-        "occasion_component",
-        "relationship_component",
-        "personality_component",
-        "style_component",
-        "personalization_component",
-        "budget_component",
-
-        "mode_bonus",
-        "context_bonus",
-
-        "why",
-        "personalization",
-        "score_breakdown",
-    ]
+    output_columns = OUTPUT_COLUMNS
 
     # Defensive check. This makes the error much more useful
     # if a future edit accidentally removes a required column.

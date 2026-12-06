@@ -4,7 +4,7 @@ import urllib.parse
 
 import streamlit as st
 
-from recommender import recommend_gifts
+from recommender import WEIGHTS, load_gifts, recommend_gifts
 from ai_coach import generate_gift_advice
 from database import (
     initialize_database,
@@ -16,6 +16,18 @@ from database import (
     get_history,
 )
 from gemini_service import generate_gemini_advice
+from security import (
+    RateLimiter,
+    clean_text,
+    esc,
+    verify_password,
+)
+import os
+import time
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 # ============================================================
@@ -30,6 +42,60 @@ st.set_page_config(
 )
 
 initialize_database()
+
+
+@st.cache_resource
+def _shared_limiter(name: str) -> RateLimiter:
+    return RateLimiter()
+
+
+# ============================================================
+# ACCESS GATE (optional, deny-by-default once configured)
+#
+# Set GIFTBRO_APP_PASSWORD_HASH (Argon2id; create with
+# `python security.py hash`) to require a password. Sessions
+# expire after GIFTBRO_SESSION_MINUTES of inactivity.
+# ============================================================
+
+_APP_PASSWORD_HASH = os.getenv("GIFTBRO_APP_PASSWORD_HASH", "")
+_SESSION_SECONDS = int(os.getenv("GIFTBRO_SESSION_MINUTES", "30")) * 60
+_login_limiter = _shared_limiter("login")  # persists across reruns/sessions
+
+if _APP_PASSWORD_HASH:
+
+    _now = time.time()
+    _authed = (
+        st.session_state.get("auth_ok", False)
+        and _now - st.session_state.get("auth_last_seen", 0) < _SESSION_SECONDS
+    )
+
+    if _authed:
+        st.session_state.auth_last_seen = _now
+        if st.sidebar.button("Log out", key="logout"):
+            for _k in list(st.session_state.keys()):
+                del st.session_state[_k]
+            st.rerun()
+    else:
+        st.session_state.auth_ok = False
+        st.title("🔒 GiftBro AI")
+        with st.form("login_form"):
+            _pw = st.text_input("Password", type="password", max_chars=128)
+            _submit = st.form_submit_button("Sign in")
+
+        if _submit:
+            _ok, _retry = _login_limiter.check("login-fail", 5, 900)
+            if not _ok:
+                st.error(
+                    f"Too many attempts. Try again in {_retry // 60 + 1} minute(s)."
+                )
+            elif verify_password(_APP_PASSWORD_HASH, _pw):
+                _login_limiter.reset()
+                st.session_state.auth_ok = True
+                st.session_state.auth_last_seen = time.time()
+                st.rerun()
+            else:
+                st.error("Incorrect password.")
+        st.stop()
 
 
 # ============================================================
@@ -53,6 +119,31 @@ for key, value in DEFAULT_STATE.items():
 # ============================================================
 # HELPERS
 # ============================================================
+
+GEMINI_SESSION_LIMIT = int(os.getenv("GIFTBRO_GEMINI_SESSION_LIMIT", "5"))
+GEMINI_SESSION_WINDOW = 600  # seconds
+GEMINI_GLOBAL_LIMIT = int(os.getenv("GIFTBRO_GEMINI_GLOBAL_LIMIT", "60"))  # per hour
+SEARCH_SESSION_LIMIT = int(os.getenv("GIFTBRO_SEARCH_SESSION_LIMIT", "30"))  # per 10 min
+
+# Cached resource so the limit survives Streamlit reruns and is shared by all sessions.
+_gemini_global_limiter = _shared_limiter("gemini")
+
+ALLOWED_RELATIONSHIPS = {
+    "Partner", "Best Friend", "Friend", "Sibling", "Parent",
+    "Family", "Colleague", "Classmate", "Mentor",
+}
+ALLOWED_OCCASIONS = {
+    "Birthday", "Anniversary", "Valentines Day", "Graduation",
+    "Housewarming", "Farewell", "Christmas", "Friendship Day",
+    "Wedding", "Promotion", "Thank You", "Just Because",
+}
+
+
+@st.cache_data
+def catalogue_size() -> int:
+    """Number of rows in the example catalogue (computed, never hard-coded)."""
+    return len(load_gifts())
+
 
 def go_to(page: str) -> None:
     st.session_state.page = page
@@ -119,7 +210,38 @@ def create_search(
     exclude_names=None,
 ) -> None:
 
-    p_text = personality_text(personality)
+    # Server-side validation: never trust widget values.
+    now = time.time()
+    searches = [
+        t for t in st.session_state.get("search_calls", [])
+        if now - t < 600
+    ]
+    if len(searches) >= SEARCH_SESSION_LIMIT:
+        st.warning("Too many searches. Please wait a few minutes.")
+        st.stop()
+    searches.append(now)
+    st.session_state.search_calls = searches
+
+    recipient = clean_text(recipient, 100)
+    interests = clean_text(interests, 500)
+    avoid_items = clean_text(avoid_items, 200)
+
+    if not recipient or not interests:
+        st.warning("Please provide a recipient and some interests.")
+        st.stop()
+
+    if relationship not in ALLOWED_RELATIONSHIPS or occasion not in ALLOWED_OCCASIONS:
+        st.warning("Invalid relationship or occasion.")
+        st.stop()
+
+    try:
+        age = max(5, min(100, int(age)))
+        budget = max(300, min(20000, int(budget)))
+    except (TypeError, ValueError):
+        st.warning("Age and budget must be numbers.")
+        st.stop()
+
+    p_text = clean_text(personality_text(personality), 200)
 
     recommendations = recommend_gifts(
         occasion=occasion,
@@ -135,6 +257,13 @@ def create_search(
         recommendation_mode=recommendation_mode,
         occasion_importance=occasion_importance,
     )
+
+    if recommendations.empty:
+        st.warning(
+            f"No gifts in the catalogue fit a budget of ₹{int(budget):,}. "
+            "Try increasing the budget."
+        )
+        st.stop()
 
     advice = generate_gift_advice(
         recipient=recipient,
@@ -192,6 +321,28 @@ def ask_gemini() -> None:
     if not profile or recommendations is None:
         return
 
+    now = time.time()
+    session_calls = [
+        t for t in st.session_state.get("gemini_calls", [])
+        if now - t < GEMINI_SESSION_WINDOW
+    ]
+    allowed_global, _ = _gemini_global_limiter.check(
+        "global", GEMINI_GLOBAL_LIMIT, 3600
+    )
+
+    if len(session_calls) >= GEMINI_SESSION_LIMIT or not allowed_global:
+        st.session_state.gemini_advice = {
+            "status": "error",
+            "error": (
+                "Gemini request limit reached. "
+                "Please wait a few minutes and try again."
+            ),
+        }
+        st.rerun()
+
+    session_calls.append(now)
+    st.session_state.gemini_calls = session_calls
+
     with st.spinner("✨ Gemini is cooking the final recommendation..."):
         result = generate_gemini_advice(
             recipient=profile["recipient"],
@@ -208,6 +359,17 @@ def ask_gemini() -> None:
             occasion_importance=profile["occasion_importance"],
             recommendations=recommendations,
         )
+
+    if isinstance(result, dict):
+        result["status"] = "ok"
+    else:
+        result = {
+            "status": "error",
+            "error": (
+                "Gemini is temporarily unavailable. "
+                "Please try again in a moment."
+            ),
+        }
 
     st.session_state.gemini_advice = result
     st.rerun()
@@ -662,8 +824,8 @@ if st.session_state.page == "home":
     st.markdown(
         """
 <div class="hero">
-<div class="hero-badge">✨ PERSONALIZED GIFT DISCOVERY • SYSTEM READY</div>
-<div class="hero-title">Stop guessing gifts.<br><span>Find the perfect one.</span> 🎁</div>
+<div class="hero-badge">✨ PERSONALIZED GIFT DISCOVERY</div>
+<div class="hero-title">Stop guessing gifts.<br><span>Find a thoughtful one.</span> 🎁</div>
 <div class="hero-description">
 Tell GiftBro who you're buying for, what they love, the occasion,
 your budget and the kind of gift you want. GiftBro ranks the candidates.
@@ -675,13 +837,19 @@ Gemini can then add the human touch.
         unsafe_allow_html=True,
     )
 
+    st.caption(
+        "The catalogue is example data, not live retailer listings. "
+        "Prices and availability are not verified, and the shopping "
+        "buttons open search pages."
+    )
+
     s1, s2, s3, s4 = st.columns(4)
 
     for col, value, label in [
-        (s1, "2,000+", "Gift candidates"),
-        (s2, "ML + AI", "Hybrid intelligence"),
-        (s3, "9", "Ranking signals"),
-        (s4, "❤️ + 🛍️", "Save & shop"),
+        (s1, f"{catalogue_size():,}", "Catalogue entries (examples)"),
+        (s2, "TF-IDF + Gemini", "Ranking + optional AI text"),
+        (s3, str(len(WEIGHTS)), "Weighted ranking signals"),
+        (s4, "❤️ + 🔎", "Save & search"),
     ]:
         with col:
             st.markdown(
@@ -778,6 +946,7 @@ Give me the clues. GiftBro handles the ranking. Gemini is optional.
             recipient = st.text_input(
                 "Name / role",
                 placeholder="e.g. Girlfriend, Dad, Best Friend",
+                max_chars=100,
                 key="recipient_field",
             )
 
@@ -837,6 +1006,7 @@ Give me the clues. GiftBro handles the ranking. Gemini is optional.
             interests = st.text_input(
                 "Interests",
                 placeholder="e.g. books, photography, gaming, skincare",
+                max_chars=500,
                 key="interests_field",
             )
 
@@ -893,6 +1063,7 @@ Give me the clues. GiftBro handles the ranking. Gemini is optional.
         avoid_items = st.text_input(
             "Anything to avoid?",
             placeholder="e.g. mugs, fragrances, skincare",
+            max_chars=200,
             key="avoid_field",
         )
 
@@ -1170,7 +1341,7 @@ Gemini can now turn those candidates into personalized advice.
             f"""
 <div class="gemini-error">
 <strong>Gemini personalization unavailable.</strong><br>
-{gemini.get("error", "Unknown Gemini error.")}
+{esc(gemini.get("error", "Gemini is unavailable."))}
 </div>
 """,
             unsafe_allow_html=True,
@@ -1211,7 +1382,7 @@ Gemini can now turn those candidates into personalized advice.
 
             with p1:
                 st.markdown(
-                    f'<div class="pick-name">🎁 {best["name"]}</div>',
+                    f'<div class="pick-name">🎁 {esc(best["name"])}</div>',
                     unsafe_allow_html=True,
                 )
                 st.caption(
@@ -1239,12 +1410,12 @@ Gemini can now turn those candidates into personalized advice.
                 )
 
             st.markdown(
-                f'<div class="why-box">✨ <b>Why this one?</b><br>{best["why"]}</div>',
+                f'<div class="why-box">✨ <b>Why this one?</b><br>{esc(best["why"])}</div>',
                 unsafe_allow_html=True,
             )
 
             st.markdown(
-                f'<div class="personal-box">💡 <b>Personal touch</b><br>{best["personalization"]}</div>',
+                f'<div class="personal-box">💡 <b>Personal touch</b><br>{esc(best["personalization"])}</div>',
                 unsafe_allow_html=True,
             )
 
@@ -1271,7 +1442,7 @@ Gemini can now turn those candidates into personalized advice.
 
             with b2:
                 st.link_button(
-                    "🛍️ Shop this gift",
+                    "🔎 Search on Amazon",
                     shop_url(best["name"], "amazon"),
                     use_container_width=True,
                 )
@@ -1290,7 +1461,7 @@ Gemini can now turn those candidates into personalized advice.
             )
 
     st.markdown(
-        f'<div class="warning-box">🚨 <b>Bro, don\'t do this</b><br>{advice["warning"]}</div>',
+        f'<div class="warning-box">🚨 <b>Bro, don\'t do this</b><br>{esc(advice["warning"])}</div>',
         unsafe_allow_html=True,
     )
 
@@ -1313,12 +1484,12 @@ Gemini can now turn those candidates into personalized advice.
                 with st.container(border=True):
 
                     st.markdown(
-                        f'<div class="alt-title">{["💜", "✨"][index]} {gift["name"]}</div>',
+                        f'<div class="alt-title">{["💜", "✨"][index]} {esc(gift["name"])}</div>',
                         unsafe_allow_html=True,
                     )
 
                     st.markdown(
-                        f'<div class="alt-meta">#{gift["rank"]} · {gift["category"]} · {gift["verdict"]}</div>',
+                        f'<div class="alt-meta">#{esc(gift["rank"])} · {esc(gift["category"])} · {esc(gift["verdict"])}</div>',
                         unsafe_allow_html=True,
                     )
 
@@ -1340,7 +1511,7 @@ Gemini can now turn those candidates into personalized advice.
 
                     with x1:
                         st.link_button(
-                            "🛍️ Shop",
+                            "🔎 Search online",
                             shop_url(gift["name"], "google"),
                             use_container_width=True,
                         )
@@ -1446,7 +1617,7 @@ See the recommendation signals behind this candidate.
         )
 
         st.markdown(
-            f'<div class="pick-name">🎁 {gift["name"]}</div>',
+            f'<div class="pick-name">🎁 {esc(gift["name"])}</div>',
             unsafe_allow_html=True,
         )
 
@@ -1484,12 +1655,12 @@ See the recommendation signals behind this candidate.
         st.write(gift["description"])
 
         st.markdown(
-            f'<div class="why-box">✨ <b>Recommendation reason</b><br>{gift["why"]}</div>',
+            f'<div class="why-box">✨ <b>Recommendation reason</b><br>{esc(gift["why"])}</div>',
             unsafe_allow_html=True,
         )
 
         st.markdown(
-            f'<div class="personal-box">💡 <b>Personal touch</b><br>{gift["personalization"]}</div>',
+            f'<div class="personal-box">💡 <b>Personal touch</b><br>{esc(gift["personalization"])}</div>',
             unsafe_allow_html=True,
         )
 
@@ -1636,7 +1807,7 @@ catalogue candidates and your original gift profile.
                 f"""
 <div class="gemini-error">
 <strong>Gemini personalization unavailable.</strong><br>
-{gemini.get("error", "Unknown Gemini error.")}
+{esc(gemini.get("error", "Gemini is unavailable."))}
 </div>
 """,
                 unsafe_allow_html=True,
@@ -1680,7 +1851,7 @@ catalogue candidates and your original gift profile.
         with b2:
 
             st.link_button(
-                "🛍️ Shop on Amazon",
+                "🔎 Search on Amazon",
                 shop_url(gift["name"], "amazon"),
                 use_container_width=True,
             )
@@ -1688,7 +1859,7 @@ catalogue candidates and your original gift profile.
         with b3:
 
             st.link_button(
-                "🔎 Compare online",
+                "🔎 Search Google Shopping",
                 shop_url(gift["name"], "google"),
                 use_container_width=True,
             )
@@ -1780,7 +1951,7 @@ Keep your strongest gift ideas in one place.
 
                 with b1:
                     st.link_button(
-                        "🛍️ Amazon",
+                        "🔎 Amazon search",
                         shop_url(
                             favorite["gift_name"],
                             "amazon",
@@ -1790,7 +1961,7 @@ Keep your strongest gift ideas in one place.
 
                 with b2:
                     st.link_button(
-                        "🔎 Search",
+                        "🔎 Google search",
                         shop_url(
                             favorite["gift_name"],
                             "google",
@@ -1892,9 +2063,9 @@ elif st.session_state.page == "how":
         """
 <div class="hero">
 <div class="hero-badge">🧠 UNDER THE HOOD</div>
-<div class="hero-title">A gift recommender<br><span>with a brain.</span></div>
+<div class="hero-title">A gift recommender<br><span>you can inspect.</span></div>
 <div class="hero-description">
-GiftBro combines machine-learning ranking with optional Gemini personalization.
+GiftBro ranks its catalogue with TF-IDF text similarity and rule-based signals, with optional Gemini personalization.
 </div>
 </div>
 """,

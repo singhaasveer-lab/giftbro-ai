@@ -1,4 +1,3 @@
-@"
 # Python
 __pycache__/
 *.py[cod]
@@ -38,4 +37,21 @@ htmlcov/
 # Logs / temporary files
 *.log
 *.tmp
-"@ | Set-Content .gitignore
+
+# Local development certificates and private keys (mkcert etc.). They must never be committed.
+*.pem
+*.crt
+*.cer
+*.key
+*.p12
+*.pfx
+.certs/
+certs/
+
+# Backups / dumps
+*.db.bak-*
+*.db-journal
+*.bak
+*.backup
+*.dump
+*.sql

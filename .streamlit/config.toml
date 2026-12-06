@@ -8,3 +8,19 @@ font = "sans serif"
 
 [client]
 toolbarMode = "minimal"
+# Do not show stack traces / file paths to end users.
+showErrorDetails = "type"
+
+[server]
+# Listen on localhost only. Put a TLS reverse proxy in front for remote access.
+address = "127.0.0.1"
+enableXsrfProtection = true
+enableCORS = true
+enableStaticServing = false
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
+
+[logger]
+level = "warning"
