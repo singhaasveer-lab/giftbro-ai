@@ -211,9 +211,11 @@ class TokenLifecycleTests(Base):
         self.assertGreaterEqual(len(token), 43)  # 256 bits, url-safe base64
         self.assertNotEqual(token, self.request()[1])  # a fresh random value each time
         rows = q(self.db, "SELECT token_hash, created_at, expires_at FROM password_resets ORDER BY created_at")
-        import hashlib
-        self.assertIn(hashlib.sha256(token.encode()).hexdigest(), [r[0] for r in rows])  # the database holds the token's SHA-256 ...
-        self.assertNotIn(token, [r[0] for r in rows])  # ... and never the token itself
+        from accounts import service
+        stored = [r[0] for r in rows]
+        self.assertIn(service._sha256(token), stored)  # the database holds the token's lookup digest (the production helper's output) ...
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in stored))  # ... as 64 hex characters ...
+        self.assertNotIn(token, stored)  # ... and never the token itself
         self.assertNotIn(token.encode(), self.db.read_bytes())  # the raw token is not in the database file at all
         created, expires = (utcnow().strptime(rows[0][1], "%Y-%m-%dT%H:%M:%SZ"), utcnow().strptime(rows[0][2], "%Y-%m-%dT%H:%M:%SZ"))
         self.assertEqual(expires - created, timedelta(minutes=30))
@@ -238,8 +240,15 @@ class TokenLifecycleTests(Base):
             self.assertRegex(value, r"^[A-Za-z0-9_-]{43,}$")
             for p in passwords:
                 self.assertNotIn(p, value)
-        for (stored,) in q(self.db, "SELECT password_hash FROM users"):
-            self.assertTrue(stored.startswith("$argon2id$"))
+        rows = q(self.db, "SELECT email, password_hash FROM users")
+        for _, stored in rows:
+            self.assertTrue(stored.startswith("$argon2id$"))  # the production password format, salted and memory-hard
+        bob = next(h for e, h in rows if e == "bob@example.com")
+        self.assertTrue(security.verify_password(bob, passwords[1]))  # the new password verifies against the stored Argon2id hash
+        self.assertFalse(security.verify_password(bob, passwords[0]))  # the old one no longer does
+        raw = self.db.read_bytes()
+        for p in passwords:
+            self.assertNotIn(p.encode(), raw)  # no plaintext password anywhere in the database file
         self.assertTrue(self.acc.login("bob@example.com", passwords[1], "9.9.9.9", "t"))
 
     def test_the_whole_flow_changes_the_password_and_ends_every_session(self):

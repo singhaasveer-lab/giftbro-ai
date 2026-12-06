@@ -30,6 +30,7 @@ import accounts  # noqa: E402
 import ratelimit  # noqa: E402
 from accounts import AccountError, Accounts, AccountsConfig  # noqa: E402
 from accounts import db as adb  # noqa: E402
+from accounts import service as account_service  # noqa: E402  (its _sha256 is the session-token digest: tokens are 256-bit random values)
 
 def q(path, sql, *args):
     """One-off read/write against a database file that always closes its connection (Windows will not delete an open file)."""
@@ -151,7 +152,7 @@ class RegistrationTests(Base):
     def test_session_tokens_are_stored_only_as_a_hash(self):
         out = self.reg()
         tok = out["session_token"]
-        self.assertEqual(self.raw("SELECT token_hash FROM sessions")[0][0], hashlib.sha256(tok.encode()).hexdigest())
+        self.assertEqual(self.raw("SELECT token_hash FROM sessions")[0][0], account_service._sha256(tok))
         self.assertNotIn(tok.encode(), self.dbpath.read_bytes())
         self.assertNotIn(out["csrf_token"].encode(), self.dbpath.read_bytes())
 
@@ -276,7 +277,7 @@ class SessionTests(Base):
     def test_csrf_tokens_are_per_session_and_verified_in_constant_time_form(self):
         a = self.reg()
         b = self.acc.login("ann@example.com", PW, "1.1.1.1", "t")
-        ha, hb = (hashlib.sha256(x["session_token"].encode()).hexdigest() for x in (a, b))
+        ha, hb = (account_service._sha256(x["session_token"]) for x in (a, b))
         self.assertTrue(self.acc.check_csrf(ha, a["csrf_token"]))
         self.assertFalse(self.acc.check_csrf(ha, b["csrf_token"]))
         self.assertFalse(self.acc.check_csrf(ha, None))
