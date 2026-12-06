@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 170" role="img" aria-label="Burgundy ribbon bow (decorative artwork)">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3a50"/><stop offset="0.55" stop-color="#592638"/><stop offset="1" stop-color="#3f1a28"/></linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a50"/><stop offset="0.55" stop-color="#592638"/><stop offset="1" stop-color="#3f1a28"/></linearGradient>
+    <radialGradient id="k" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#8a465d"/><stop offset="0.6" stop-color="#592638"/><stop offset="1" stop-color="#3a1724"/></radialGradient>
+  </defs>
+  <path d="M112 84 C 98 118 84 140 60 160 L 90 160 C 106 142 118 116 126 94 Z" fill="url(#b)"/>
+  <path d="M128 84 C 142 118 156 140 180 160 L 150 160 C 134 142 122 116 114 94 Z" fill="url(#a)"/>
+  <path d="M120 78 C 92 22 22 22 28 72 C 34 112 94 104 120 84 Z" fill="url(#a)"/>
+  <path d="M120 78 C 148 22 218 22 212 72 C 206 112 146 104 120 84 Z" fill="url(#b)"/>
+  <path d="M112 76 C 92 44 52 42 50 68 C 50 90 88 88 112 80 Z" fill="#f2ebdd" opacity="0.14"/>
+  <path d="M128 76 C 148 44 188 42 190 68 C 190 90 152 88 128 80 Z" fill="#f2ebdd" opacity="0.1"/>
+  <ellipse cx="120" cy="82" rx="19" ry="17" fill="url(#k)"/>
+  <ellipse cx="114" cy="76" rx="7" ry="5" fill="#f2ebdd" opacity="0.22"/>
+</svg>

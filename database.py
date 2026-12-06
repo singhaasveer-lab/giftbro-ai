@@ -1,6 +1,9 @@
 import sqlite3
 from pathlib import Path
+import os
 from datetime import datetime
+
+from security import clean_text
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -9,7 +12,8 @@ DB_FILE = BASE_DIR / "giftbro.db"
 
 def get_connection():
     connection = sqlite3.connect(
-        DB_FILE
+        DB_FILE,
+        timeout=10,
     )
 
     connection.row_factory = sqlite3.Row
@@ -58,6 +62,11 @@ def initialize_database():
     connection.commit()
     connection.close()
 
+    try:
+        os.chmod(DB_FILE, 0o600)
+    except OSError:
+        pass
+
 
 def save_recommendation(
     recipient,
@@ -69,6 +78,16 @@ def save_recommendation(
     budget,
     selected_gifts,
 ):
+    recipient = clean_text(recipient, 100)
+    relationship = clean_text(relationship, 50)
+    occasion = clean_text(occasion, 50)
+    interests = clean_text(interests, 500)
+    personality = clean_text(personality, 200)
+    selected_gifts = clean_text(selected_gifts, 2000)
+
+    if not recipient:
+        raise ValueError("recipient must not be empty")
+
     connection = get_connection()
 
     cursor = connection.cursor()
@@ -137,6 +156,14 @@ def save_favorite(
     description,
     personalization,
 ):
+    gift_name = clean_text(gift_name, 200)
+    category = clean_text(category, 50)
+    description = clean_text(description, 1000)
+    personalization = clean_text(personalization, 1000)
+
+    if not gift_name:
+        raise ValueError("gift_name must not be empty")
+
     connection = get_connection()
 
     cursor = connection.cursor()
