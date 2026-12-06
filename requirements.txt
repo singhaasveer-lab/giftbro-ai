@@ -2,12 +2,12 @@
 # Full reproducible set including transitive packages: requirements.lock  (install with: pip install -r requirements.lock).
 # To upgrade: change a pin here, reinstall in a clean virtual environment, run every test, then regenerate requirements.lock.
 streamlit==1.67.0
-pandas==3.0.5
+pandas==3.0.6
 scikit-learn==1.9.0
-google-genai==2.21.0
+google-genai==2.25.0
 python-dotenv==1.2.3
 fastapi==0.141.1
-uvicorn==0.52.4
+uvicorn==0.53.0
 pydantic==2.13.5
 argon2-cffi==25.1.0
 pillow==13.0.0
