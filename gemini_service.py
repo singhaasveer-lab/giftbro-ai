@@ -8,10 +8,23 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from ratelimit import reserve_ai_attempt
 
 load_dotenv()
 
 MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.7-flash")
+
+# Tried in order if the primary model is overloaded or unavailable.
+FALLBACK_MODELS = [
+    name.strip()
+    for name in os.getenv(
+        "GEMINI_FALLBACK_MODELS", "gemini-flash-latest,gemini-3.5-flash"
+    ).split(",")
+    if name.strip()
+]
+
+# Per-request timeout (milliseconds) so the UI can never hang forever.
+REQUEST_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "45000"))
 
 
 def _get_client() -> genai.Client | None:
@@ -20,7 +33,10 @@ def _get_client() -> genai.Client | None:
     if not api_key:
         return None
 
-    return genai.Client(api_key=api_key)
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+    )
 
 
 def _candidate_payload(recommendations) -> list[dict[str, Any]]:
@@ -167,26 +183,35 @@ RANKED CANDIDATES:
 {json.dumps(candidates, ensure_ascii=False, indent=2)}
 """
 
-    try:
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=RESPONSE_SCHEMA,
-                max_output_tokens=900,
-            ),
-        )
-
-        if not response.text:
+    for model in [MODEL_NAME, *FALLBACK_MODELS]:
+        # Budget: reserve ONE outbound attempt immediately before it is made (retries and fallback models count).
+        # In this legacy path there is no anonymous session, so only the global daily cap applies. A refusal, or a
+        # rate-limit configuration problem, means NO call is made (fail closed) and the caller uses its fallback.
+        try:
+            if not reserve_ai_attempt():
+                return None
+        except Exception:
             return None
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RESPONSE_SCHEMA,
+                    max_output_tokens=4096,
+                ),
+            )
 
-        result = json.loads(response.text)
+            if not response.text:
+                continue
 
-        if not isinstance(result, dict):
-            return None
+            result = json.loads(response.text)
 
-        return result
+            if isinstance(result, dict):
+                return result
 
-    except Exception:
-        return None
+        except Exception:
+            continue
+
+    return None
