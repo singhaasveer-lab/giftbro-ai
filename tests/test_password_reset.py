@@ -212,10 +212,35 @@ class TokenLifecycleTests(Base):
         self.assertNotEqual(token, self.request()[1])  # a fresh random value each time
         rows = q(self.db, "SELECT token_hash, created_at, expires_at FROM password_resets ORDER BY created_at")
         import hashlib
-        self.assertIn(hashlib.sha256(token.encode()).hexdigest(), [r[0] for r in rows] + [hashlib.sha256(token.encode()).hexdigest()])
+        self.assertIn(hashlib.sha256(token.encode()).hexdigest(), [r[0] for r in rows])  # the database holds the token's SHA-256 ...
+        self.assertNotIn(token, [r[0] for r in rows])  # ... and never the token itself
         self.assertNotIn(token.encode(), self.db.read_bytes())  # the raw token is not in the database file at all
         created, expires = (utcnow().strptime(rows[0][1], "%Y-%m-%dT%H:%M:%SZ"), utcnow().strptime(rows[0][2], "%Y-%m-%dT%H:%M:%SZ"))
         self.assertEqual(expires - created, timedelta(minutes=30))
+
+    def test_sha256_only_ever_sees_random_tokens_and_passwords_are_argon2id(self):
+        """CodeQL flags accounts.service._sha256 as 'weak hashing of sensitive data'. It is only ever applied to 256-bit random session and
+        reset tokens (which have no dictionary to attack); every password goes through security.hash_password (Argon2id, salted)."""
+        from accounts import service
+        seen: list[str] = []
+        real = service._sha256
+        passwords = (PW, NEW, "Another-Pass-Word-5")
+        with mock.patch.object(service, "_sha256", side_effect=lambda v: seen.append(v) or real(v)):
+            self.acc.register("bob@example.com", passwords[0], None, "9.9.9.9", "t")
+            self.acc.login("bob@example.com", passwords[0], "9.9.9.9", "t")
+            _, token = self.acc.request_password_reset("bob@example.com", "9.9.9.9")
+            self.acc.confirm_password_reset(token, passwords[1], "9.9.9.9")
+            session = self.acc.login("bob@example.com", passwords[1], "9.9.9.9", "t")
+            self.acc.logout(session["session_token"])
+        self.assertTrue(seen)
+        for value in seen:
+            self.assertGreaterEqual(len(value), 43)  # every input is a 256-bit url-safe token
+            self.assertRegex(value, r"^[A-Za-z0-9_-]{43,}$")
+            for p in passwords:
+                self.assertNotIn(p, value)
+        for (stored,) in q(self.db, "SELECT password_hash FROM users"):
+            self.assertTrue(stored.startswith("$argon2id$"))
+        self.assertTrue(self.acc.login("bob@example.com", passwords[1], "9.9.9.9", "t"))
 
     def test_the_whole_flow_changes_the_password_and_ends_every_session(self):
         s1 = self.acc.login("ann@example.com", PW, "9.9.9.9", "t")

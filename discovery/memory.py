@@ -46,6 +46,7 @@ _HEDGE = re.compile(
 _TEMPORARY = re.compile(
     r"\b(this\s+time|this\s+year|this\s+month|this\s+week|right\s+now|at\s+the\s+moment|currently|lately|these\s+days|today|tonight|"
     r"for\s+now|for\s+this\s+(?:gift|one|occasion|birthday)|for\s+(?:her|his|their)\s+(?:birthday|anniversary|wedding))\b")
+_CLAUSE_BREAK = re.compile(r" but | however | and (?=(?:she|he|they)\b)|, ?(?=(?:she|he|they)\b)")
 _STYLE_FILLER = re.compile(r"\b(gifts?|presents?|things?|stuff|items?|ones?|that|are|is|to|be|kind|of|types?|sort|something|anything)\b")
 
 
@@ -96,7 +97,10 @@ def _sentences(text: str) -> list[str]:
 
 def _clauses(sentence: str) -> list[str]:
     """A sentence can state several things ("she loves gardening and she dislikes perfume")."""
-    parts = re.split(r"\s+but\s+|\s+however\s+|\s+and\s+(?=(?:she|he|they)\b)|,\s*(?=(?:she|he|they)\b)", sentence)
+    # Whitespace is collapsed first, so each separator is a fixed string with one space on each side. `\s+but\s+` rescans a long run of
+    # spaces from every position in it (quadratic: about 5 s for 40,000 spaces). extract() already collapses whitespace before it gets
+    # here, so this makes the function safe for any caller instead of relying on that.
+    parts = _CLAUSE_BREAK.split(" ".join(sentence.split()))
     return [p.strip(" .!?;,") for p in parts if p and p.strip(" .!?;,")]
 
 

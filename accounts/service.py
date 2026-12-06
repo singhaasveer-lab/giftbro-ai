@@ -45,6 +45,10 @@ def _uid() -> str:
 
 
 def _sha256(value: str) -> str:
+    """Lookup digest of a 256-bit random session or password-reset token. NEVER used for passwords (those use Argon2id in security.py).
+
+    A fast hash is correct here: the input is secrets.token_urlsafe(32), so there is nothing to guess and a slow, salted hash would add
+    no protection, while the deterministic digest is what lets the database find the row (and consume it atomically) from the token."""
     return hashlib.sha256(value.encode()).hexdigest()
 
 

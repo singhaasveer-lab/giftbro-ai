@@ -57,9 +57,12 @@ EXCL_STOP = {
 
 SKIP_WORDS = re.compile(
     r"^\s*(skip|skip it|pass|no preference|no preferences|any|anything|not sure|don't know|dont know|"
-    r"idk|doesn't matter|nothing in particular|none|no idea|you decide|surprise me)\s*[.!]*\s*$", re.I)
+    r"idk|doesn't matter|nothing in particular|none|no idea|you decide|surprise me)\s*(?:[.!]+\s*)?$", re.I)  # = whitespace, optional dots, whitespace; one \s* per position, so no retry cascade
 
-_NUM = r"(\d{1,3}(?:,\d{2,3})+|\d+(?:\.\d+)?)"
+# A number starts where a run of digits starts (`(?<!\d)`) and has at most 6 comma groups. Without that, a long run of digits made the
+# range pattern in parse_budget retry from every digit inside the run (quadratic and worse: seconds on a few thousand characters), and
+# `(?:,\d{2,3})+` backtracked over every group count. Very long numbers still parse (and are then capped at MAX_BUDGET).
+_NUM = r"((?<!\d)\d{1,3}(?:,\d{2,3}){1,6}|(?<!\d)\d+(?:\.\d+)?)"
 _MULT = r"\s*(k|thousand|lakh|lac|l)?\b"
 _CUR = r"(?:₹|rs\.?|inr|rupees?)\s*"
 
@@ -89,7 +92,7 @@ class Extraction:
 
 def parse_budget(text: str, bare_ok: bool = False) -> Optional[tuple[Optional[int], Optional[int]]]:
     """Return (min, max) in rupees, or None when no budget is present."""
-    t = text.lower().replace("–", "-").replace("—", "-")
+    t = " ".join(text.lower().split())[:1000].replace("–", "-").replace("—", "-")  # a chat message is at most 1,000 characters
     # explicit range: "1000-3000", "between 1,000 and 3,000", "1000 to 3000"
     m = re.search(
         rf"(?:between\s+)?(?:{_CUR})?{_NUM}{_MULT}\s*(?:-|to|and)\s*(?:{_CUR})?{_NUM}{_MULT}", t)
