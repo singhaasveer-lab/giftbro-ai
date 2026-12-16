@@ -55,3 +55,14 @@ certs/
 *.backup
 *.dump
 *.sql
+
+# Local tooling and artifacts
+*.bundle
+web.log
+frontend/test-results/
+
+# Cloudflare build output
+frontend/.open-next/
+frontend/.wrangler/
+frontend/.dev.vars
+deploy/api.production.env
