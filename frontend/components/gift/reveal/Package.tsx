@@ -1,6 +1,5 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- local decorative SVG artwork from /public/reveal */
 import { motion } from "motion/react";
 import { Sculpture, type SculptureState } from "@/components/gb";
 import { gb } from "@/lib/motion-tokens";
