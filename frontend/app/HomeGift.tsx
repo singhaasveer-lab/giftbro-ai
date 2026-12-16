@@ -28,6 +28,7 @@ export function HomeGift({ state }: { state: SculptureState }) {
   // The reduced-motion preference is only known on the client; apply it after mount so the server HTML always matches the first client render.
   const prefersReduced = !!useReducedMotion();
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate: flips after mount so server and client HTML match
   useEffect(() => setMounted(true), []);
   const reduce = mounted && prefersReduced;
   const stageRef = useRef<HTMLDivElement>(null);

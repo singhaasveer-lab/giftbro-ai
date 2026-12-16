@@ -10,6 +10,7 @@ export function DemoReveal() {
   // Mounted after hydration (like the real flow, where it starts after a fetch) so it cannot cause a server/client mismatch.
   const [reveal, setReveal] = useState(false);
   const [explored, setExplored] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberate: flips after hydration so server and client HTML match
   useEffect(() => setReveal(true), []);
   return (
     <GbContainer className="py-10 md:py-14">
