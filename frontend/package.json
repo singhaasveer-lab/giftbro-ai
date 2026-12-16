@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium",
+    "cf:build": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -20,6 +21,7 @@
     "tailwind-merge": "3.7.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
     "@playwright/test": "1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "20.19.43",
@@ -28,6 +30,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "4.174.0"
   }
 }
