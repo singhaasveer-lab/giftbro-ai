@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eyebrow, GbButton, GbContainer, GbInput, Surface } from "@/components/gb";
+import { ChoiceField, OCCASIONS, RELATIONSHIPS, STYLES, BUDGETS } from "./ChoiceField";
 import { BundleEditor } from "@/components/gifting/BundleEditor";
 import { Field, Notice, Select, errorText } from "@/app/dashboard/ui";
 import { account, type BundleItem, type Recipient } from "@/lib/account-client";
@@ -191,16 +192,25 @@ export function BundlerApp() {
             </div>
           )}
           <div>
+            <Field label="Quick budget" hint="Pick one, or type an exact amount below.">
+              {(id, d) => (
+                <Select id={id} aria-describedby={d} value={(BUDGETS as readonly string[]).includes(f.budget.replace(/[₹,\s]/g, "")) ? f.budget.replace(/[₹,\s]/g, "") : ""} onChange={(e) => e.target.value && setF({ ...f, budget: e.target.value })} data-testid="bundler-budget-preset">
+                  <option value="">Custom amount</option>
+                  {BUDGETS.map((b) => <option key={b} value={b}>{inr(Number(b) * 100)}</option>)}
+                </Select>
+              )}
+            </Field>
+            <div className="mt-4" />
             <Field label="Total budget (₹)" hint="For the whole bundle, at least ₹50.">{(id, d) => <GbInput ref={budgetRef} id={id} aria-describedby={budgetOk ? d : `${d} budget-problem`} inputMode="numeric" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} data-testid="bundler-budget" aria-invalid={!budgetOk} />}</Field>
             {!budgetOk && <p id="budget-problem" className="mt-1 px-2 text-[0.875rem] font-bold text-burgundy" data-testid="budget-problem">Enter a number of at least 50.</p>}
           </div>
           <Field label="Number of gifts">
             {(id) => <Select id={id} value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })} data-testid="bundler-size">{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</Select>}
           </Field>
-          <Field label="Occasion">{(id) => <GbInput id={id} value={f.occasion} maxLength={60} placeholder="birthday, Diwali, anniversary…" onChange={(e) => setF({ ...f, occasion: e.target.value })} data-testid="bundler-occasion" />}</Field>
-          {!f.recipient && <Field label="Their relationship to you">{(id) => <GbInput id={id} value={f.relationship} maxLength={60} placeholder="mother, friend, colleague…" onChange={(e) => setF({ ...f, relationship: e.target.value })} />}</Field>}
+          <ChoiceField label="Occasion" options={OCCASIONS} value={f.occasion} onChange={(v) => setF({ ...f, occasion: v })} placeholder="birthday, Diwali, anniversary…" testId="bundler-occasion" />
+          {!f.recipient && <ChoiceField label="Their relationship to you" options={RELATIONSHIPS} value={f.relationship} onChange={(v) => setF({ ...f, relationship: v })} placeholder="mother, friend, colleague…" testId="bundler-relationship" />}
           <Field label="Interests" hint="Separate with commas.">{(id, d) => <GbInput id={id} aria-describedby={d} value={f.interests} placeholder="gardening, reading, tea" onChange={(e) => setF({ ...f, interests: e.target.value })} data-testid="bundler-interests" />}</Field>
-          <Field label="Style" hint="For example practical, sentimental, unusual.">{(id, d) => <GbInput id={id} aria-describedby={d} value={f.styles} onChange={(e) => setF({ ...f, styles: e.target.value })} />}</Field>
+          <ChoiceField label="Style" hint="The feel of the gifts." options={STYLES} value={f.styles} onChange={(v) => setF({ ...f, styles: v })} placeholder="practical, sentimental, unusual" testId="bundler-style" />
           <div className="md:col-span-2">
             <Field label="Leave out" hint="Anything to avoid. Saved exclusions for a chosen recipient are applied as well.">{(id, d) => <GbInput id={id} aria-describedby={d} value={f.exclusions} placeholder="scents, chocolate" onChange={(e) => setF({ ...f, exclusions: e.target.value })} data-testid="bundler-exclusions" />}</Field>
           </div>
