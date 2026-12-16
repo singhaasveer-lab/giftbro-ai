@@ -1,10 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type SelectHTMLAttributes } from "react";
 import { GbInput } from "@/components/gb";
 import { Field, Select } from "@/app/dashboard/ui";
 
 const OTHER = "__other";
+
+/** The shared select with a visible dropdown arrow (the base select hides the browser's own). */
+export function ArrowSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <Select {...props} />
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="pointer-events-none absolute right-5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m5 8 5 5 5-5" />
+      </svg>
+    </div>
+  );
+}
 
 /**
  * A dropdown of common choices with an "Other" entry that reveals a text box, so people can pick quickly or still write their own.
@@ -26,7 +38,7 @@ export function ChoiceField({ label, hint, options, value, onChange, placeholder
     <Field label={label} hint={hint}>
       {(id, d) => (
         <div className="grid gap-2">
-          <Select
+          <ArrowSelect
             id={id}
             aria-describedby={d}
             value={custom ? OTHER : value}
@@ -42,10 +54,10 @@ export function ChoiceField({ label, hint, options, value, onChange, placeholder
               }
             }}
           >
-            <option value="">Not sure / skip</option>
+            <option value=""></option>
             {options.map((o) => <option key={o} value={o}>{o}</option>)}
             <option value={OTHER}>Other (type your own)…</option>
-          </Select>
+          </ArrowSelect>
           {custom && (
             <GbInput
               aria-label={`${label}, type your own`}
