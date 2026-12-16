@@ -55,6 +55,15 @@ export function AuthPanel({ onSignedIn }: { onSignedIn: (u: AccountUser) => void
             </p>
           )}
           <Notice kind="error" testId="auth-error">{error}</Notice>
+          {mode === "register" && (
+            <p className="px-2 text-[0.8125rem] leading-snug text-ink/75">
+              By creating an account you agree to the{" "}
+              <Link href="/terms" target="_blank" rel="noopener" className="font-bold text-burgundy underline underline-offset-4">Terms</Link>{" "}
+              and have read the{" "}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-bold text-burgundy underline underline-offset-4">Privacy notice</Link>{" "}
+              (both open in a new tab).
+            </p>
+          )}
           <GbButton type="submit" variant="primary" size="md" className="w-full" disabled={busy} data-testid="auth-submit">
             {busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}
           </GbButton>
