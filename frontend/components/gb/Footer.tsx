@@ -40,6 +40,14 @@ export function GbFooter() {
       </GbContainer>
       <GbContainer className="relative mt-10">
         <p className="meta text-cream/85">Gift ideas are not verified product listings. Prices and availability are determined by the stores you visit.</p>
+        <nav aria-label="Legal" className="mt-3 flex gap-5 text-[0.9375rem] font-semibold">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center text-cream underline underline-offset-4 hover:text-powder focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-powder">
+            Privacy
+          </Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center text-cream underline underline-offset-4 hover:text-powder focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-powder">
+            Terms
+          </Link>
+        </nav>
       </GbContainer>
     </footer>
   );
