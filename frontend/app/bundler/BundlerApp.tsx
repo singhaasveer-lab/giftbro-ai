@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eyebrow, GbButton, GbContainer, GbInput, Surface } from "@/components/gb";
-import { ChoiceField, OCCASIONS, RELATIONSHIPS, STYLES, BUDGETS } from "./ChoiceField";
+import { ArrowSelect, ChoiceField, OCCASIONS, RELATIONSHIPS, STYLES, BUDGETS } from "./ChoiceField";
 import { BundleEditor } from "@/components/gifting/BundleEditor";
-import { Field, Notice, Select, errorText } from "@/app/dashboard/ui";
+import { Field, Notice, errorText } from "@/app/dashboard/ui";
 import { account, type BundleItem, type Recipient } from "@/lib/account-client";
 import { cleanItems, inr } from "@/lib/bundle-math";
 import { readConversationId } from "@/lib/conversation-id";
@@ -183,10 +183,10 @@ export function BundlerApp() {
             <div className="md:col-span-2">
               <Field label="For one of your saved recipients" hint="Brings in their approved profile, saved exclusions, gift history and wishlist ideas.">
                 {(id, d) => (
-                  <Select id={id} aria-describedby={d} value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} data-testid="bundler-recipient">
+                  <ArrowSelect id={id} aria-describedby={d} value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} data-testid="bundler-recipient">
                     <option value="">Nobody saved (I will describe them)</option>
                     {recipients.map((r) => <option key={r.id} value={r.id}>{r.name}{r.relationship ? ` (${r.relationship})` : ""}</option>)}
-                  </Select>
+                  </ArrowSelect>
                 )}
               </Field>
             </div>
@@ -194,10 +194,10 @@ export function BundlerApp() {
           <div>
             <Field label="Quick budget" hint="Pick one, or type an exact amount below.">
               {(id, d) => (
-                <Select id={id} aria-describedby={d} value={(BUDGETS as readonly string[]).includes(f.budget.replace(/[₹,\s]/g, "")) ? f.budget.replace(/[₹,\s]/g, "") : ""} onChange={(e) => e.target.value && setF({ ...f, budget: e.target.value })} data-testid="bundler-budget-preset">
-                  <option value="">Custom amount</option>
+                <ArrowSelect id={id} aria-describedby={d} value={(BUDGETS as readonly string[]).includes(f.budget.replace(/[₹,\s]/g, "")) ? f.budget.replace(/[₹,\s]/g, "") : ""} onChange={(e) => e.target.value && setF({ ...f, budget: e.target.value })} data-testid="bundler-budget-preset">
+                  <option value=""></option>
                   {BUDGETS.map((b) => <option key={b} value={b}>{inr(Number(b) * 100)}</option>)}
-                </Select>
+                </ArrowSelect>
               )}
             </Field>
             <div className="mt-4" />
@@ -205,7 +205,7 @@ export function BundlerApp() {
             {!budgetOk && <p id="budget-problem" className="mt-1 px-2 text-[0.875rem] font-bold text-burgundy" data-testid="budget-problem">Enter a number of at least 50.</p>}
           </div>
           <Field label="Number of gifts">
-            {(id) => <Select id={id} value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })} data-testid="bundler-size">{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</Select>}
+            {(id) => <ArrowSelect id={id} value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })} data-testid="bundler-size">{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}</ArrowSelect>}
           </Field>
           <ChoiceField label="Occasion" options={OCCASIONS} value={f.occasion} onChange={(v) => setF({ ...f, occasion: v })} placeholder="birthday, Diwali, anniversary…" testId="bundler-occasion" />
           {!f.recipient && <ChoiceField label="Their relationship to you" options={RELATIONSHIPS} value={f.relationship} onChange={(v) => setF({ ...f, relationship: v })} placeholder="mother, friend, colleague…" testId="bundler-relationship" />}
